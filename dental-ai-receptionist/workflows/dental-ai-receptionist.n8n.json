@@ -1,0 +1,2434 @@
+{
+  "name": "Dental AI Receptionist (Vapi + n8n + NexHealth)",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://nexhealth.info/appointments",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            },
+            {
+              "name": "location_id",
+              "value": "={{ $env.NEXHEALTH_LOCATION_ID }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Store Token').item.json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "appt[patient_id]",
+              "value": "={{ $json.data.patients[0].id }}"
+            },
+            {
+              "name": "appt[provider_id]",
+              "value": "={{ $env.NEXHEALTH_PROVIDER_ID }}"
+            },
+            {
+              "name": "appt[start_time]",
+              "value": "={{ $('Build Appointment Times').item.json.body.appointmentDateTime }}"
+            },
+            {
+              "name": "appt[operatory_id]",
+              "value": "={{ $('Build Appointment Times').item.json.body.operatory_id }}"
+            },
+            {
+              "name": "appt[is_new_clients_patient]",
+              "value": "true"
+            },
+            {
+              "name": "appt[end_time]",
+              "value": "={{ $('Build Appointment Times').item.json.body.appointmentEndTime }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "de4b394a-86dd-418f-a903-92eb36d5b60e",
+      "name": "Book Appointment in NexHealth",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -3808,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "85b84d22-b063-485b-814c-e4c3d8e535b0",
+      "name": "Respond: Appointment Booked",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        -3520,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "create-appointment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -5552,
+        992
+      ],
+      "id": "2d1b12f4-52eb-4be0-97b7-7961e50386d5",
+      "name": "Webhook: Create Appointment",
+      "webhookId": "09974b63-e64c-48d7-b430-c8af850f3e26"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "create-patient",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "44e58ded-f071-4b46-953f-c9915ed00dfe",
+      "name": "Webhook: Create Patient",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -8128,
+        688
+      ],
+      "webhookId": "eccd0593-c070-4114-8083-578dd3dc3bb9"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst webhookData = $input.item.json.body;\n\n\nconst firstName = webhookData.first_name;\nconst lastName = webhookData.last_name;\nconst phone = webhookData.phone_number;\nconst email = webhookData.email;\nconst dateOfBirth = webhookData.date_of_birth;\n\n\n\n\nif (!phone) {\n  throw new Error('phone is required');\n}\n\nreturn {\n  firstName: firstName,\n  lastName: lastName,\n  fullName: `${firstName} ${lastName}`,\n  phone: phone || null,\n  email: email || null,\n  dateOfBirth: webhookData.date_of_birth || null,\n  gender: webhookData.gender || null,\n  address: webhookData.address || null,\n  city: webhookData.city || null,\n  state: webhookData.state || null,\n  zipCode: webhookData.zip_code || null,\n  insuranceProvider: webhookData.insurance_provider || null,\n  insuranceMemberId: webhookData.insurance_member_id || null,\n  emergencyContactName: webhookData.emergency_contact_name || null,\n  emergencyContactPhone: webhookData.emergency_contact_phone || null,\n  notes: webhookData.notes || null,\n  locationId: webhookData.location_id || $env.NEXHEALTH_LOCATION_ID\n};"
+      },
+      "id": "b9d4dcaf-e378-40c8-a65a-dfe00f90d61f",
+      "name": "Validate Patient Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -7888,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://nexhealth.info/patients",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "location_id",
+              "value": "={{ $env.NEXHEALTH_LOCATION_ID }}"
+            },
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            },
+            {
+              "name": "name",
+              "value": "={{ $('Normalize Patient Fields').item.json.firstName }}"
+            },
+            {
+              "name": "phone_number",
+              "value": "={{ $('Normalize Patient Fields').item.json.phone }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": false,
+        "options": {}
+      },
+      "id": "e93f57a4-2a71-4063-bbda-16d1ef6e6786",
+      "name": "Search Patient by Phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -7264,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://nexhealth.info/patients",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            },
+            {
+              "name": "location_id",
+              "value": "={{ $env.NEXHEALTH_LOCATION_ID }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "patient[first_name]",
+              "value": "={{ $('Normalize Patient Fields').item.json.firstName }}"
+            },
+            {
+              "name": "patient[last_name]",
+              "value": "={{ $('Normalize Patient Fields').item.json.lastName }}"
+            },
+            {
+              "name": "patient[bio][phone_number]",
+              "value": "=+1 {{ $('Normalize Patient Fields').item.json.phone }}"
+            },
+            {
+              "name": "patient[email]",
+              "value": "={{ $('Normalize Patient Fields').item.json.email }}"
+            },
+            {
+              "name": "patient[bio][date_of_birth]",
+              "value": "={{ $('Normalize Patient Fields').item.json.dateOfBirth }}"
+            },
+            {
+              "name": "provider[provider_id]",
+              "value": "={{ $env.NEXHEALTH_PROVIDER_ID }}"
+            },
+            {
+              "name": "patient[provider_id]",
+              "value": "={{ $env.NEXHEALTH_PROVIDER_ID }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "197a80a0-7a8a-48cb-ae3a-fd2f7d7b9d76",
+      "name": "Create Patient in NexHealth",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -6400,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"already_exists\",\n  \"message\": \"Patient already exists in the system\",\n  \"patient_id\": \"{{ $json.data.patients[0].id }}\",\n  \"patient_name\": \"{{ $json.data.patients[0].first_name }} {{ $json.data.patients[0].last_name }}\",\n  \"phone\": \"{{ $json.data.patients[0].bio.phone_number }}\",\n  \"email\": \"{{ $json.data.patients[0].email }}\"\n}",
+        "options": {}
+      },
+      "id": "f1660e62-1655-4d00-b059-fbd6f015d6dc",
+      "name": "Respond: Already Exists",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        -6624,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 👤 Create Patient\n`POST /webhook/create-patient`\nLooks the caller up by phone; registers a new patient in the PMS via NexHealth if none exists.",
+        "height": 200,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -7392,
+        864
+      ],
+      "typeVersion": 1,
+      "id": "7cf1ce69-c411-4827-8b6f-099f2a5f3bea",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://nexhealth.info/authenticates",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $env.NEXHEALTH_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -6624,
+        816
+      ],
+      "id": "f9180057-47fa-4e47-8e26-edea29828837",
+      "name": "NexHealth Auth (Create)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "206eb99c-572b-4436-a264-c13191893e8b",
+              "name": "firstName",
+              "value": "={{ $json.firstName }}",
+              "type": "string"
+            },
+            {
+              "id": "50132ae1-1bbd-4f29-a6e3-1443d362ce08",
+              "name": "lastName",
+              "value": "={{ $json.lastName }}",
+              "type": "string"
+            },
+            {
+              "id": "90c67970-43f6-49d2-8368-c1df1fca262c",
+              "name": "phone",
+              "value": "={{ $json.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "def9d718-f07e-4bb2-a901-06eadd20a73d",
+              "name": "dateOfBirth",
+              "value": "={{ $json.dateOfBirth }}",
+              "type": "string"
+            },
+            {
+              "id": "3ad232e4-75c2-4100-9548-17888c1cb4ef",
+              "name": "fullName",
+              "value": "={{ $json.fullName }}",
+              "type": "string"
+            },
+            {
+              "id": "6e6221fb-78a2-4966-84ca-15ddf1129e58",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -7712,
+        720
+      ],
+      "id": "5ecc6345-6090-41b2-b14f-be6c6510779b",
+      "name": "Normalize Patient Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://nexhealth.info/authenticates",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $env.NEXHEALTH_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -7520,
+        704
+      ],
+      "id": "93a4c988-176f-4abe-89eb-a4b4fb4d17b9",
+      "name": "NexHealth Auth (Lookup)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84fd3a2b-5897-48dc-9160-17c13c42f2f0",
+              "leftValue": "={{ $json.data?.patients?.length ?? 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -6896,
+        704
+      ],
+      "id": "a2852099-d8d2-4843-8dd2-5c0164afca7c",
+      "name": "Patient Exists?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Patient created successfully\",\n  \"patient_data\": {\n    \"patient_id\": \"{{ $json.data?.user?.id ?? $json.data?.id ?? '' }}\",\n    \"patient_name\": \"{{ $('Normalize Patient Fields').item.json.fullName }}\",\n    \"phone\": \"{{ $('Normalize Patient Fields').item.json.phone }}\",\n    \"email\": \"{{ $('Normalize Patient Fields').item.json.email }}\",\n    \"location_id\": \"{{ $env.NEXHEALTH_LOCATION_ID }}\",\n    \"provider_id\": \"{{ $env.NEXHEALTH_PROVIDER_ID }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -6096,
+        912
+      ],
+      "id": "bccc312a-dae3-4997-9748-0065dabced51",
+      "name": "Respond: Patient Created"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "check-slot",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -7184,
+        1424
+      ],
+      "id": "5954f344-7040-4db9-814f-dd45afdfa0f3",
+      "name": "Webhook: Check Slot",
+      "webhookId": "7f6b66fc-c9bd-49bf-a37a-177c7bf3bb2a"
+    },
+    {
+      "parameters": {
+        "url": "https://nexhealth.info/appointment_slots",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            },
+            {
+              "name": "lids[]",
+              "value": "={{ $env.NEXHEALTH_LOCATION_ID }}"
+            },
+            {
+              "name": "pids[]",
+              "value": "={{ $env.NEXHEALTH_PROVIDER_ID }}"
+            },
+            {
+              "name": "days",
+              "value": "30"
+            },
+            {
+              "name": "start_date",
+              "value": "={{ $('Build Slot Datetime').item.json.preferredDate }}"
+            },
+            {
+              "name": "slot_length",
+              "value": "60"
+            },
+            {
+              "name": "overlapping_operatory_slots",
+              "value": "true"
+            },
+            {
+              "name": "page",
+              "value": "1"
+            },
+            {
+              "name": "per_page",
+              "value": "20"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": false,
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -6400,
+        1488
+      ],
+      "id": "729d8655-af00-4c6e-bd97-665ee627c4f6",
+      "name": "Get Appointment Slots (30 days)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://nexhealth.info/authenticates",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $env.NEXHEALTH_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -6608,
+        1488
+      ],
+      "id": "74485992-167a-48f5-9e25-face608a88d7",
+      "name": "NexHealth Auth (Slot)"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -5744,
+        1360
+      ],
+      "id": "0eea9b46-d854-4767-9d66-47c15390a32d",
+      "name": "Respond: Slot Available"
+    },
+    {
+      "parameters": {
+        "jsCode": "const webhookData = $input.item.json.body;\n\n// Extract patient data (passed from Workflow 1)\nconst patientData = webhookData.patient_data || {};\n\nreturn {\n  // Patient info\n  patientId: patientData.patient_id,\n  patientName: patientData.patient_name,\n  patientPhone: patientData.phone,\n  patientEmail: patientData.email,\n  locationId: patientData.location_id || $env.NEXHEALTH_LOCATION_ID,\n  providerId: patientData.provider_id || $env.NEXHEALTH_PROVIDER_ID,\n  \n  // Time slot info\n  preferredDate: webhookData.date || webhookData.Day,\n  preferredTime: webhookData.time || webhookData.Time,\n  appointmentDateTime: `${webhookData.date || webhookData.Day}T${webhookData.time || webhookData.Time}:00`\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6960,
+        1440
+      ],
+      "id": "f72aa533-a788-418f-a839-b2412dc89a2b",
+      "name": "Parse Slot Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "81b7d831-0f43-48be-92bf-9ca341e6446f",
+              "name": "preferredDate",
+              "value": "={{ $json.preferredDate }}",
+              "type": "string"
+            },
+            {
+              "id": "02166ba5-8f5d-4558-b89b-e737504a9a95",
+              "name": "preferredTime",
+              "value": "={{ $json.preferredTime }}",
+              "type": "string"
+            },
+            {
+              "id": "12de020d-7922-455c-ac88-2a428603aca5",
+              "name": "appointmentDateTime",
+              "value": "={{ DateTime.fromISO($json.preferredDate + 'T' + $json.preferredTime, { zone: ($env.CLINIC_TIMEZONE || 'America/New_York') }).toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -6800,
+        1456
+      ],
+      "id": "fa32c75a-2390-4e99-98e6-b15fa290dcef",
+      "name": "Build Slot Datetime"
+    },
+    {
+      "parameters": {
+        "jsCode": "const availabilityData = $input.item.json;\nconst patientData = $('Build Slot Datetime').item.json;\n\n// Get slots from the response\nconst slots = availabilityData?.data?.[0]?.slots || [];\nconst requestedTime = patientData.preferredTime; // \"11:00\"\nconst requestedDate = patientData.preferredDate; // \"2025-11-05\"\n\n// Find matching slot that matches BOTH date and time\nconst matchingSlot = slots.find(slot => {\n  const slotTime = slot.time || '';\n  \n  // Check if slot matches both date and time\n  // Format: \"2025-11-05T11:00:00.000-05:00\"\n  const matchesDate = slotTime.includes(requestedDate);\n  const matchesTime = slotTime.includes(`T${requestedTime}`);\n  \n  return matchesDate && matchesTime;\n});\n\nreturn {\n  found: !!matchingSlot,\n  matchedSlot: matchingSlot || null,\n  operatory_id: matchingSlot?.operatory_id || null  // ← Changed to snake_case\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6192,
+        1472
+      ],
+      "id": "f5002cf6-b36f-406e-9bd6-0da4e43a4ff7",
+      "name": "Match Requested Slot"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8af100e6-a6fa-4d86-8b39-ea873398e58a",
+              "leftValue": "={{ $json.found }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5984,
+        1472
+      ],
+      "id": "488c741a-e323-4a26-81c6-bfa5c8bb7447",
+      "name": "Slot Available?"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "d7103aaf-51a0-450a-8b3e-c8bc554cc496",
+      "name": "Respond: Slot Unavailable",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        -5744,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://nexhealth.info/authenticates",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $env.NEXHEALTH_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -5072,
+        1008
+      ],
+      "id": "a5520451-de2c-41ec-b3d5-a6d06ccf3f5b",
+      "name": "NexHealth Auth (Book)"
+    },
+    {
+      "parameters": {
+        "url": "https://nexhealth.info/patients",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "location_id",
+              "value": "={{ $env.NEXHEALTH_LOCATION_ID }}"
+            },
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            },
+            {
+              "name": "phone_number",
+              "value": "={{ $('Build Appointment Times').item.json.body.phone_number }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": false,
+        "options": {}
+      },
+      "id": "faec4471-faac-448d-bbab-f5235bb62332",
+      "name": "Find Patient by Phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -4368,
+        1056
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "601fd928-8b38-4c17-8126-8b13d9064e17",
+              "name": "body.phone_number",
+              "value": "={{ $json.body.phone_number }}",
+              "type": "string"
+            },
+            {
+              "id": "a804c85c-db64-45f5-8478-3e71b24402d8",
+              "name": "body.date_of_birth",
+              "value": "={{ $json.body.date_of_birth }}",
+              "type": "string"
+            },
+            {
+              "id": "72a42f28-33eb-4ffe-8e5e-5ac65f188b36",
+              "name": "body.appointmentDateTime",
+              "value": "={{ DateTime.fromISO($json.body.day + 'T' + $json.body.time, { zone: ($env.CLINIC_TIMEZONE || 'America/New_York') }).toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "501cf62c-be21-4fce-aef5-61ca82957d9b",
+              "name": "body.day",
+              "value": "={{ $json.body.day }}",
+              "type": "string"
+            },
+            {
+              "id": "9d5d7586-1a3c-4f35-a836-2207a47669e0",
+              "name": "body.time",
+              "value": "={{ $json.body.time }}",
+              "type": "string"
+            },
+            {
+              "id": "4384b270-6f4a-4e4c-952b-223fef648c08",
+              "name": "body.operatory_id",
+              "value": "={{ $json.body.operatory_id }}",
+              "type": "string"
+            },
+            {
+              "id": "07c9784e-89d9-4bdf-b746-8fd4724ffeec",
+              "name": "body.appointmentEndTime",
+              "value": "={{ DateTime.fromISO($json.body.day + 'T' + $json.body.time, { zone: ($env.CLINIC_TIMEZONE || 'America/New_York') }).plus({ minutes: 60 }).toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -5296,
+        992
+      ],
+      "id": "9b148ba3-76e2-48fc-affb-ffa0d26a7f90",
+      "name": "Build Appointment Times"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6e18103d-4987-46f9-abac-d44e6561de22",
+              "name": "data.token",
+              "value": "={{ $json.data.token }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4688,
+        1056
+      ],
+      "id": "d2cd5b3c-942b-441d-8c6b-3e71aaad8b62",
+      "name": "Store Token"
+    },
+    {
+      "parameters": {
+        "content": "## ❌ Cancel Appointment\n`POST /webhook/cancel-appointment`\nVerifies identity, finds the appointment at the given time and cancels it.",
+        "height": 200,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -6112,
+        80
+      ],
+      "typeVersion": 1,
+      "id": "eb581185-0dcc-489a-b256-c08735968c8f",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "url": "https://nexhealth.info/appointments",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            },
+            {
+              "name": "patient_id",
+              "value": "={{ $('Extract Patient ID').item.json.data.patients[0].id }}"
+            },
+            {
+              "name": "location_id",
+              "value": "={{ $env.NEXHEALTH_LOCATION_ID }}"
+            },
+            {
+              "name": "start",
+              "value": "={{ $('Build Cancel Window').item.json.body.start }}"
+            },
+            {
+              "name": "end",
+              "value": "={{ $('Build Cancel Window').item.json.body.end }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Store Cancel Token').item.json.data.token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4816,
+        -96
+      ],
+      "id": "6f362f35-109e-4af2-9fab-2f15eff0208a",
+      "name": "Get Patient Appointments"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cancel-appointment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e320f0b6-b749-43c1-b647-21787b68db46",
+      "name": "Webhook: Cancel Appointment",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -6672,
+        -80
+      ],
+      "webhookId": "a995ddfd-9b62-4f0e-b73c-e81de429e85f"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://nexhealth.info/appointments/{{ $json.data[0].id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Store Cancel Token').item.json.data.token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "appt[cancelled]",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4304,
+        -112
+      ],
+      "id": "1b71eb96-13b4-4569-b99f-b5525f8b92a4",
+      "name": "Cancel Appointment in NexHealth"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "8b8ccd72-162e-4980-96bf-bf9092d895c4",
+      "name": "Respond: Appointment Cancelled",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        -4064,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://nexhealth.info/authenticates",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $env.NEXHEALTH_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -6272,
+        -80
+      ],
+      "id": "8a90599c-54f0-41db-9695-5739e91f3256",
+      "name": "NexHealth Auth (Cancel)"
+    },
+    {
+      "parameters": {
+        "url": "https://nexhealth.info/patients",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "location_id",
+              "value": "={{ $env.NEXHEALTH_LOCATION_ID }}"
+            },
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            },
+            {
+              "name": "name",
+              "value": "={{ $('Build Cancel Window').item.json.body.first_name }}"
+            },
+            {
+              "name": "phone_number",
+              "value": "={{ $('Build Cancel Window').item.json.body.phone_number }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": false,
+        "options": {}
+      },
+      "id": "d588f0a2-e669-46fa-8111-05a9cbc462b7",
+      "name": "Find Patient (Cancel)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -5904,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "57359825-7d2f-4932-83e8-f5e71b9ef645",
+              "name": "body.start",
+              "value": "={{ DateTime.fromISO($json.body.day + 'T' + $json.body.time, { zone: ($env.CLINIC_TIMEZONE || 'America/New_York') }).toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "b58cebc6-6b6b-4813-8325-990eb518b5ba",
+              "name": "body.last_name",
+              "value": "={{ $json.body.last_name }}",
+              "type": "string"
+            },
+            {
+              "id": "37964694-88c3-40ed-ae22-bd5a55647d1c",
+              "name": "body.first_name",
+              "value": "={{ $json.body.first_name }}",
+              "type": "string"
+            },
+            {
+              "id": "73f45129-bddd-49ae-87a7-f99acfbbb14a",
+              "name": "body.phone_number",
+              "value": "={{ $json.body.phone_number }}",
+              "type": "string"
+            },
+            {
+              "id": "87b00a4d-2418-441b-bbc3-a4e55f438790",
+              "name": "body.date_of_birth",
+              "value": "={{ $json.body.date_of_birth }}",
+              "type": "string"
+            },
+            {
+              "id": "f469aee3-aa73-4c1a-b832-08425b844ed4",
+              "name": "body.end",
+              "value": "={{ DateTime.fromISO($json.body.day + 'T' + $json.body.time, { zone: ($env.CLINIC_TIMEZONE || 'America/New_York') }).plus({ minutes: 60 }).toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -6480,
+        -80
+      ],
+      "id": "6c90172c-db32-4c22-b11e-542f51771484",
+      "name": "Build Cancel Window"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cdc65c1d-7643-49b9-b062-a82c61aa1427",
+              "name": "data.token",
+              "value": "={{ $json.data.token }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -6080,
+        -80
+      ],
+      "id": "d2ab0fae-3c55-4a60-a67c-e5342718fbe5",
+      "name": "Store Cancel Token"
+    },
+    {
+      "parameters": {
+        "content": "## 🔎 Check Specific Slot\n`POST /webhook/check-slot`\nIs the exact date + time the caller asked for free? Returns the operatory to book into.",
+        "height": 200,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -6320,
+        1680
+      ],
+      "typeVersion": 1,
+      "id": "ffaaa4d4-180e-48f5-b5f5-400a0352c43d",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "content": "## ✅ Create Appointment\n`POST /webhook/create-appointment`\nFinds the patient and books the slot straight into the clinic's PMS.",
+        "height": 200,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -4816,
+        816
+      ],
+      "typeVersion": 1,
+      "id": "bca30001-f326-4e6b-b264-524a14aa7daa",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8eecbbc5-83db-4c83-97d2-8badeac26d95",
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5072,
+        -64
+      ],
+      "id": "61d270a0-e543-42d4-8007-8086ac92615e",
+      "name": "Exactly One Patient?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"success\": false,\n  \"message\": \"I couldn't find any patient with this information in our system. Could you please verify your name and phone number?\",\n  \"error_type\": \"patient_not_found\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -4896,
+        128
+      ],
+      "id": "9c1ec370-c64a-4be2-b874-c591232eff9e",
+      "name": "Respond: Patient Not Found"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9fcbd89d-0b47-4b09-ba78-08647512a4bb",
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4640,
+        -96
+      ],
+      "id": "ba37d07e-8b4e-44fa-bced-b0b6e267313f",
+      "name": "Appointment Found?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e91a7482-7885-44ae-a91d-79f4a7ad138f",
+              "name": "data.patients[0].id",
+              "value": "={{ $json.data.patients[0].id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -5696,
+        -80
+      ],
+      "id": "0cbea60e-dd4b-4760-8816-f1f6dab8816d",
+      "name": "Extract Patient ID"
+    },
+    {
+      "parameters": {
+        "url": "https://nexhealth.info/patients",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "location_id",
+              "value": "={{ $env.NEXHEALTH_LOCATION_ID }}"
+            },
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            },
+            {
+              "name": "name",
+              "value": "={{ $('Build Cancel Window').item.json.body.first_name }}"
+            },
+            {
+              "name": "phone_number",
+              "value": "={{ $('Build Cancel Window').item.json.body.phone_number }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Store Cancel Token').item.json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": false,
+        "options": {}
+      },
+      "id": "070764a6-1da9-4822-898e-d45153db7c07",
+      "name": "Verify Patient Match",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -5440,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"success\": false,\n  \"message\": \"I see your information in our records. However, I couldn't find your appointment with that information. Could you please verify the date and time?\",\n  \"error_type\": \"appointment_not_found\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -4432,
+        64
+      ],
+      "id": "446e9abd-396d-42fb-96bf-847b28bf1c91",
+      "name": "Respond: Appointment Not Found"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://nexhealth.info/authenticates",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $env.NEXHEALTH_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -6736,
+        2000
+      ],
+      "id": "21b4ed2e-75dc-4e33-9f0b-0c0183972468",
+      "name": "NexHealth Auth (Date)"
+    },
+    {
+      "parameters": {
+        "url": "https://nexhealth.info/appointment_slots",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "subdomain",
+              "value": "={{ $env.NEXHEALTH_SUBDOMAIN }}"
+            },
+            {
+              "name": "lids[]",
+              "value": "={{ $env.NEXHEALTH_LOCATION_ID }}"
+            },
+            {
+              "name": "pids[]",
+              "value": "={{ $env.NEXHEALTH_PROVIDER_ID }}"
+            },
+            {
+              "name": "days",
+              "value": "1"
+            },
+            {
+              "name": "start_date",
+              "value": "={{ $('Parse Date Request').item.json.body.day }}"
+            },
+            {
+              "name": "slot_length",
+              "value": "60"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.Nexhealth+json;version=2"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": false,
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -6512,
+        2016
+      ],
+      "id": "cb445878-ecfa-48da-a360-ca9aed837864",
+      "name": "Get Appointment Slots (1 day)"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "check-date-availability",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -7184,
+        1968
+      ],
+      "id": "236129fb-0414-4e04-afe6-842c23f22e78",
+      "name": "Webhook: Check Date",
+      "webhookId": "e028b8cf-6f12-4939-89f1-41df0c5efcbd"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0dc9964e-7540-4661-80a5-d73115097af7",
+              "name": "body.day",
+              "value": "={{ $json.body.day }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -6976,
+        1968
+      ],
+      "id": "05828d3e-7b1f-42b6-a45c-fec324566680",
+      "name": "Parse Date Request"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -6064,
+        2016
+      ],
+      "id": "f7c12f8a-8bdb-4ea7-8dc7-b0a76eee243b",
+      "name": "Respond: Available Times"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn NexHealth's slot response into a short list the voice agent can read aloud.\nconst tz = $env.CLINIC_TIMEZONE || 'America/New_York';\nconst response = $input.item.json;\nconst requestedDate = $('Parse Date Request').item.json.body?.day || '';\n\n// NexHealth returns one entry per provider/location, each with its own slots[]\nconst providers = Array.isArray(response.data) ? response.data : [];\nconst slots = providers.flatMap(p => p.slots || []);\n\nconst seen = new Set();\nconst availableSlots = [];\nfor (const slot of slots) {\n  if (!slot.time) continue;\n  const start = DateTime.fromISO(slot.time, { setZone: true }).setZone(tz);\n  const key = start.toFormat('HH:mm');\n  if (seen.has(key)) continue; // several operatories free at the same time -> speak it once\n  seen.add(key);\n  availableSlots.push({\n    time: key,                          // what the agent sends back to create-appointment\n    display_time: start.toFormat('h:mm a'),\n    operatory_id: slot.operatory_id ?? null,\n    start_time: slot.time,\n    end_time: slot.end_time ?? null,\n  });\n}\navailableSlots.sort((a, b) => a.time.localeCompare(b.time));\n\nconst dateLabel = requestedDate\n  ? DateTime.fromISO(requestedDate, { zone: tz }).toFormat('cccc, LLLL d')\n  : 'that day';\n\nconst message = availableSlots.length\n  ? `I have ${availableSlots.length} available time${availableSlots.length > 1 ? 's' : ''} on ${dateLabel}: ${availableSlots.map(s => s.display_time).join(', ')}. Which time works best for you?`\n  : `I'm sorry, there are no available appointments on ${dateLabel}. Would you like me to check a different day?`;\n\nreturn {\n  success: availableSlots.length > 0,\n  message,\n  date: requestedDate,\n  date_formatted: dateLabel,\n  available_slots: availableSlots,\n  total_slots: availableSlots.length,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6288,
+        2016
+      ],
+      "id": "9ddad00d-268e-4b5e-a052-9747898cbf0c",
+      "name": "Format Slots for Voice"
+    },
+    {
+      "parameters": {
+        "content": "## 📅 Check Specific Date\n`POST /webhook/check-date-availability`\nLists every open time on a day, formatted for the voice agent to read aloud.",
+        "height": 200,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -6512,
+        2208
+      ],
+      "typeVersion": 1,
+      "id": "f8687d07-cbeb-4800-a4c1-2442a5bbbfa3",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.OFFICE_EMAIL }}",
+        "subject": "Existing Patient Appointment Request",
+        "emailType": "text",
+        "message": "=An existing patient wants to make an appointment. Details are below.\n\nFull Name: {{ $json.body.full_name }}\nDoB: {{ $json.body.date_of_birth }}\nReason: {{ $json.body.reason }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -8016,
+        128
+      ],
+      "id": "8de41158-19dd-4437-b5a7-c64db5750364",
+      "name": "Email Office: Existing Patient",
+      "webhookId": "0e5f4635-a2f6-4db2-b65a-ab2aa1bb6329"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "existing-patient-request",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -8224,
+        128
+      ],
+      "id": "98110773-7b64-48cd-8a7a-4f331955201c",
+      "name": "Webhook: Existing Patient Request",
+      "webhookId": "556d4daa-3149-42fa-b7c1-5b5bf4278ddb"
+    },
+    {
+      "parameters": {
+        "content": "## 🧾 Existing Patient\n`POST /webhook/existing-patient-request`\nEmails the front desk with the request details.",
+        "height": 200,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -8176,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "a34bd807-2056-4217-a022-cd812aa87eeb",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.OFFICE_EMAIL }}",
+        "subject": "Call Transcript",
+        "message": "=<h2>Call Transcript — AI Receptionist</h2>\n\n<p><strong>Date:</strong> {{ $json['Date & Time'] }}</p>\n<p><strong>Customer Phone:</strong> {{ $json['Phone Number'] }}</p>\n<p><strong>Duration:</strong> {{ $json['Call Duration (minutes)'] }} minutes</p>\n<p><strong>Call ID:</strong> {{ $json['Call ID'] }}</p>\n\n<h3>Call Summary</h3>\n<p>{{ $json.Summary }}</p>\n\n<h3>Full Transcript</h3>\n<pre style=\"white-space: pre-wrap; font-family: Arial, sans-serif; line-height: 1.6;\">{{ $json['Call Transcript'] }}</pre>\n\n<h3>Recording</h3>\n<p><a href=\"{{ $json['Recording URL'] }}\">Click here to listen to the recording</a></p>\n\n<hr>\n<p style=\"color: #666; font-size: 12px;\">Call ended reason: {{ $json['End Call Reason'] }}</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -10048,
+        160
+      ],
+      "id": "7f7b3732-d902-4ee1-9e38-3e5452faffcb",
+      "name": "Email Office: Call Transcript",
+      "webhookId": "238c54f4-6569-4261-958e-4a6524f291e3"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "end-of-call-report",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -10464,
+        160
+      ],
+      "id": "f4b89e1e-7197-4e59-a5e8-68f3e06e523f",
+      "name": "Webhook: End-of-Call Report",
+      "webhookId": "2d413f2a-9a59-49f4-a631-66df36287588"
+    },
+    {
+      "parameters": {
+        "content": "## 📊 Call Transcript & Dashboard\n`POST /webhook/end-of-call-report`\nEmails the transcript, extracts the outcome with an LLM, pushes it to the dashboard.",
+        "height": 200,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -9728,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "8e059b7b-7fe3-4ed0-ab5f-3f5ab7ed1119",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 📞 Notify Office\n`POST /webhook/notify-office`\nHuman hand-off: callback request or the AI could not help.",
+        "height": 200,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -8192,
+        -560
+      ],
+      "typeVersion": 1,
+      "id": "47d42a31-77f7-424e-b272-60f966fcba38",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "notify-office",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -8208,
+        -336
+      ],
+      "id": "8eb85b86-ba7b-4fb3-9cf0-618c7b7f1c1f",
+      "name": "Webhook: Notify Office",
+      "webhookId": "64655250-6b58-4cdd-b60b-b6e3b0909551"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.OFFICE_EMAIL }}",
+        "subject": "Office Contact Requested",
+        "emailType": "text",
+        "message": "=Someone wanted to contact the office \nOR\nThe AI failed to help the patient.\n\nReason: {{ $json.body.Reason }}\nPhone Number: {{ $json.body.Phone_Number }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -8000,
+        -336
+      ],
+      "id": "73749ee4-3fde-4690-a25b-2dec315b315c",
+      "name": "Email Office: Callback Request",
+      "webhookId": "e430578f-8ad2-4258-a2a0-6f9c8d8b61d3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DASHBOARD_API_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.DASHBOARD_API_KEY }}"
+            },
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.DASHBOARD_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "full_name",
+              "value": "={{ $json['full name'] }}"
+            },
+            {
+              "name": "appointment_booked",
+              "value": "={{ $json.Booked }}"
+            },
+            {
+              "name": "appointment_cancelled",
+              "value": "={{ $json.Cancelled }}"
+            },
+            {
+              "name": "date_time",
+              "value": "={{ $('Extract Call Data').item.json['Date & Time'] }}"
+            },
+            {
+              "name": "phone_number",
+              "value": "={{ $('Extract Call Data').item.json['Phone Number'] }}"
+            },
+            {
+              "name": "call_duration_minutes",
+              "value": "={{ $('Extract Call Data').item.json['Call Duration (minutes)'] }}"
+            },
+            {
+              "name": "call_id",
+              "value": "={{ $('Extract Call Data').item.json['Call ID'] }}"
+            },
+            {
+              "name": "summary",
+              "value": "={{ $('Extract Call Data').item.json.Summary }}"
+            },
+            {
+              "name": "call_transcript",
+              "value": "={{ $('Extract Call Data').item.json['Call Transcript'] }}"
+            },
+            {
+              "name": "recording_url",
+              "value": "={{ $('Extract Call Data').item.json['Recording URL'] }}"
+            },
+            {
+              "name": "end_call_reason",
+              "value": "={{ $('Extract Call Data').item.json['End Call Reason'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -9024,
+        160
+      ],
+      "id": "ae06d1d1-2e06-496a-b561-6979ce808f12",
+      "name": "Push to Call Dashboard"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Your goal is to read the transcript and summary provided to you and extract the following information:\n1) Full name of the user (if available)\n2) Did the user book an appointment?\n3) Did the user cancel an appointment?\n\nIf there are no information available, output N/A for that question. \n\nTRANSCRIPT:\n{{ $('Extract Call Data').item.json['Call Transcript'] }}\n\nSUMMARY:\n{{ $('Extract Call Data').item.json.Summary }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -9808,
+        160
+      ],
+      "id": "c2f5d9a7-e598-4c0d-867c-c1ff967bf42f",
+      "name": "Extract Call Outcome (LLM)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "10c31ab2-a4b9-4f4a-8a3d-b2177e67b73f",
+              "name": "Date & Time",
+              "value": "={{ $json.body.message.startedAt }}",
+              "type": "string"
+            },
+            {
+              "id": "b8c4ec8f-ac08-4dee-aaf2-060939b9f3ac",
+              "name": "Phone Number",
+              "value": "={{ $json.body.message.customer.number }}",
+              "type": "string"
+            },
+            {
+              "id": "a25edbda-dc1d-4c1a-ad99-4fc2026343c1",
+              "name": "Call Duration (minutes)",
+              "value": "={{ $json.body.message.durationMinutes }}",
+              "type": "string"
+            },
+            {
+              "id": "85bee0f0-a75e-45b8-ad6b-44e7df838f56",
+              "name": "Call ID",
+              "value": "={{ $json.body.message.call.id }}",
+              "type": "string"
+            },
+            {
+              "id": "209f6d18-7ca7-4a67-b407-8a7dedebd6f1",
+              "name": "Summary",
+              "value": "={{ $json.body.message.analysis.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "f4530d69-89d5-4e65-b9eb-7293b478fd5a",
+              "name": "Call Transcript",
+              "value": "={{ $json.body.message.artifact.transcript }}",
+              "type": "string"
+            },
+            {
+              "id": "3e02476f-445c-4753-a519-ab83ed1d3fd0",
+              "name": "Recording URL",
+              "value": "={{ $json.body.message.artifact.recordingUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "66f92dc8-5a5d-4e4f-884b-f1ce0b1599e1",
+              "name": "End Call Reason",
+              "value": "={{ $json.body.message.endedReason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -10240,
+        160
+      ],
+      "id": "fb0bef1f-22bb-4635-bc27-a0a0171b63d7",
+      "name": "Extract Call Data"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -9808,
+        368
+      ],
+      "id": "8a01ce4a-3e01-4477-aa12-cf93cf67d763",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse the LLM's free-text answer into structured fields.\nconst text = $input.first().json.text || '';\nconst pick = (re) => { const m = text.match(re); return m ? m[1].trim() : null; };\n\nconst fullName = pick(/Full name of the user[^:\\n]*:\\s*\\**\\s*(.+)/i);\nconst booked = pick(/book an appointment\\?\\**\\s*:?\\s*\\**\\s*(\\w+)/i);\nconst cancelled = pick(/cancel an appointment\\?\\**\\s*:?\\s*\\**\\s*(\\w+)/i);\n\nreturn [{\n  json: {\n    full_name: fullName && !/^n\\/?a$/i.test(fullName) ? fullName : null,\n    appointment_booked: (booked || '').toLowerCase() === 'yes',\n    appointment_cancelled: (cancelled || '').toLowerCase() === 'yes',\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -9456,
+        160
+      ],
+      "id": "8fb8f122-f245-4af1-b440-a04edbe382eb",
+      "name": "Parse LLM Output"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1567b4e7-b776-4e02-b323-2adb1676757b",
+              "name": "=full name",
+              "value": "={{ $json.full_name }}",
+              "type": "string"
+            },
+            {
+              "id": "5046b6f3-b524-40d1-9477-b6449e0ebcbf",
+              "name": "=Booked",
+              "value": "={{ $json.appointment_booked }}",
+              "type": "string"
+            },
+            {
+              "id": "141afd42-777e-41c1-8ffd-267f796c9fae",
+              "name": "Cancelled",
+              "value": "={{ $json.appointment_cancelled }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -9200,
+        160
+      ],
+      "id": "aee416cf-51bc-4dbc-9fe0-585e191c3fcc",
+      "name": "Map Outcome Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Book Appointment in NexHealth": {
+      "main": [
+        [
+          {
+            "node": "Respond: Appointment Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Create Appointment": {
+      "main": [
+        [
+          {
+            "node": "Build Appointment Times",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Create Patient": {
+      "main": [
+        [
+          {
+            "node": "Validate Patient Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Patient Input": {
+      "main": [
+        [
+          {
+            "node": "Normalize Patient Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Patient by Phone": {
+      "main": [
+        [
+          {
+            "node": "Patient Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Patient in NexHealth": {
+      "main": [
+        [
+          {
+            "node": "Respond: Patient Created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NexHealth Auth (Create)": {
+      "main": [
+        [
+          {
+            "node": "Create Patient in NexHealth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Patient Fields": {
+      "main": [
+        [
+          {
+            "node": "NexHealth Auth (Lookup)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NexHealth Auth (Lookup)": {
+      "main": [
+        [
+          {
+            "node": "Search Patient by Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patient Exists?": {
+      "main": [
+        [
+          {
+            "node": "Respond: Already Exists",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "NexHealth Auth (Create)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Check Slot": {
+      "main": [
+        [
+          {
+            "node": "Parse Slot Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Appointment Slots (30 days)": {
+      "main": [
+        [
+          {
+            "node": "Match Requested Slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NexHealth Auth (Slot)": {
+      "main": [
+        [
+          {
+            "node": "Get Appointment Slots (30 days)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Slot Request": {
+      "main": [
+        [
+          {
+            "node": "Build Slot Datetime",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slot Datetime": {
+      "main": [
+        [
+          {
+            "node": "NexHealth Auth (Slot)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Requested Slot": {
+      "main": [
+        [
+          {
+            "node": "Slot Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Available?": {
+      "main": [
+        [
+          {
+            "node": "Respond: Slot Available",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: Slot Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NexHealth Auth (Book)": {
+      "main": [
+        [
+          {
+            "node": "Store Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Patient by Phone": {
+      "main": [
+        [
+          {
+            "node": "Book Appointment in NexHealth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Appointment Times": {
+      "main": [
+        [
+          {
+            "node": "NexHealth Auth (Book)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Token": {
+      "main": [
+        [
+          {
+            "node": "Find Patient by Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Patient Appointments": {
+      "main": [
+        [
+          {
+            "node": "Appointment Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Cancel Appointment": {
+      "main": [
+        [
+          {
+            "node": "Build Cancel Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel Appointment in NexHealth": {
+      "main": [
+        [
+          {
+            "node": "Respond: Appointment Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NexHealth Auth (Cancel)": {
+      "main": [
+        [
+          {
+            "node": "Store Cancel Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Patient (Cancel)": {
+      "main": [
+        [
+          {
+            "node": "Extract Patient ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Cancel Window": {
+      "main": [
+        [
+          {
+            "node": "NexHealth Auth (Cancel)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Cancel Token": {
+      "main": [
+        [
+          {
+            "node": "Find Patient (Cancel)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exactly One Patient?": {
+      "main": [
+        [
+          {
+            "node": "Get Patient Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: Patient Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment Found?": {
+      "main": [
+        [
+          {
+            "node": "Cancel Appointment in NexHealth",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: Appointment Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Patient ID": {
+      "main": [
+        [
+          {
+            "node": "Verify Patient Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Patient Match": {
+      "main": [
+        [
+          {
+            "node": "Exactly One Patient?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NexHealth Auth (Date)": {
+      "main": [
+        [
+          {
+            "node": "Get Appointment Slots (1 day)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Appointment Slots (1 day)": {
+      "main": [
+        [
+          {
+            "node": "Format Slots for Voice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Check Date": {
+      "main": [
+        [
+          {
+            "node": "Parse Date Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Date Request": {
+      "main": [
+        [
+          {
+            "node": "NexHealth Auth (Date)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Existing Patient Request": {
+      "main": [
+        [
+          {
+            "node": "Email Office: Existing Patient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: End-of-Call Report": {
+      "main": [
+        [
+          {
+            "node": "Extract Call Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Notify Office": {
+      "main": [
+        [
+          {
+            "node": "Email Office: Callback Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Office: Call Transcript": {
+      "main": [
+        [
+          {
+            "node": "Extract Call Outcome (LLM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Call Data": {
+      "main": [
+        [
+          {
+            "node": "Email Office: Call Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Call Outcome (LLM)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Call Outcome (LLM)": {
+      "main": [
+        [
+          {
+            "node": "Parse LLM Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse LLM Output": {
+      "main": [
+        [
+          {
+            "node": "Map Outcome Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Outcome Fields": {
+      "main": [
+        [
+          {
+            "node": "Push to Call Dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Slots for Voice": {
+      "main": [
+        [
+          {
+            "node": "Respond: Available Times",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

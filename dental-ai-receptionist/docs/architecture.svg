@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1020"/>
+      <stop offset="1" stop-color="#111833"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="n8n" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B2342"/>
+      <stop offset="1" stop-color="#151C36"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7DD3FC"/>
+    </marker>
+    <marker id="arrowBack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#A78BFA"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="640" rx="24" fill="url(#bg)"/>
+
+  <!-- Title -->
+  <text x="40" y="58" fill="#E2E8F0" font-size="30" font-weight="700">AI Dental Receptionist</text>
+  <text x="40" y="88" fill="#94A3B8" font-size="16">A phone call becomes a real appointment in the clinic's PMS, with no human in the loop.</text>
+  <rect x="40" y="102" width="120" height="4" rx="2" fill="url(#accent)"/>
+
+  <!-- Forward arrows -->
+  <g stroke="#7DD3FC" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
+    <line x1="212" y1="290" x2="256" y2="290"/>
+    <line x1="492" y1="290" x2="536" y2="290"/>
+    <line x1="822" y1="290" x2="866" y2="290"/>
+    <line x1="1042" y1="290" x2="1076" y2="290"/>
+  </g>
+  <g fill="#7DD3FC" font-size="12" font-weight="600" text-anchor="middle">
+    <text x="234" y="278">call</text>
+    <text x="514" y="258">tool</text>
+    <text x="514" y="273">call</text>
+    <text x="844" y="258">REST</text>
+    <text x="844" y="273">API</text>
+    <text x="1059" y="278">sync</text>
+  </g>
+
+  <!-- 1. Caller -->
+  <rect x="40" y="220" width="172" height="140" rx="16" fill="#151C36" stroke="#2A3558"/>
+  <circle cx="126" cy="262" r="22" fill="none" stroke="url(#accent)" stroke-width="2.5"/>
+  <path d="M117 252 q-3 10 9 21 q11 11 21 9 l2 -6 l-7 -4 l-4 4 q-8 -4 -12 -12 l4 -4 l-4 -7 z" fill="#2DD4BF" transform="translate(-6,-6)"/>
+  <text x="126" y="310" fill="#E2E8F0" font-size="17" font-weight="700" text-anchor="middle">Patient</text>
+  <text x="126" y="332" fill="#94A3B8" font-size="13" text-anchor="middle">dials the clinic</text>
+
+  <!-- 2. Vapi -->
+  <rect x="258" y="160" width="234" height="260" rx="16" fill="#151C36" stroke="#2A3558"/>
+  <text x="375" y="196" fill="#E2E8F0" font-size="18" font-weight="700" text-anchor="middle">Vapi Voice Agent</text>
+  <text x="375" y="217" fill="#94A3B8" font-size="13" text-anchor="middle">clinic-specific persona</text>
+  <g font-size="13" font-weight="600" text-anchor="middle">
+    <rect x="280" y="236" width="190" height="38" rx="10" fill="#0F2A2E" stroke="#2DD4BF" stroke-opacity="0.5"/>
+    <text x="375" y="260" fill="#5EEAD4">Speech-to-Text</text>
+    <rect x="280" y="284" width="190" height="38" rx="10" fill="#1E1F45" stroke="#818CF8" stroke-opacity="0.6"/>
+    <text x="375" y="308" fill="#A5B4FC">LLM + tool calling</text>
+    <rect x="280" y="332" width="190" height="38" rx="10" fill="#0F2A2E" stroke="#2DD4BF" stroke-opacity="0.5"/>
+    <text x="375" y="356" fill="#5EEAD4">Text-to-Speech</text>
+  </g>
+  <text x="375" y="400" fill="#64748B" font-size="12" text-anchor="middle">7 tools · real-time</text>
+
+  <!-- 3. n8n -->
+  <rect x="538" y="124" width="284" height="332" rx="16" fill="url(#n8n)" stroke="#EA4B71" stroke-opacity="0.55"/>
+  <text x="680" y="158" fill="#E2E8F0" font-size="18" font-weight="700" text-anchor="middle">n8n Workflows</text>
+  <text x="680" y="178" fill="#94A3B8" font-size="13" text-anchor="middle">one webhook per tool</text>
+  <g font-family="SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5">
+    <g>
+      <rect x="558" y="192" width="244" height="30" rx="8" fill="#0B1020" stroke="#2A3558"/>
+      <circle cx="574" cy="207" r="4" fill="#2DD4BF"/><text x="588" y="211" fill="#CBD5E1">create_patient</text>
+    </g>
+    <g>
+      <rect x="558" y="228" width="244" height="30" rx="8" fill="#0B1020" stroke="#2A3558"/>
+      <circle cx="574" cy="243" r="4" fill="#2DD4BF"/><text x="588" y="247" fill="#CBD5E1">check_date_availability</text>
+    </g>
+    <g>
+      <rect x="558" y="264" width="244" height="30" rx="8" fill="#0B1020" stroke="#2A3558"/>
+      <circle cx="574" cy="279" r="4" fill="#2DD4BF"/><text x="588" y="283" fill="#CBD5E1">check_slot</text>
+    </g>
+    <g>
+      <rect x="558" y="300" width="244" height="30" rx="8" fill="#0B1020" stroke="#2A3558"/>
+      <circle cx="574" cy="315" r="4" fill="#2DD4BF"/><text x="588" y="319" fill="#CBD5E1">create_appointment</text>
+    </g>
+    <g>
+      <rect x="558" y="336" width="244" height="30" rx="8" fill="#0B1020" stroke="#2A3558"/>
+      <circle cx="574" cy="351" r="4" fill="#2DD4BF"/><text x="588" y="355" fill="#CBD5E1">cancel_appointment</text>
+    </g>
+    <g>
+      <rect x="558" y="372" width="244" height="30" rx="8" fill="#0B1020" stroke="#2A3558"/>
+      <circle cx="574" cy="387" r="4" fill="#818CF8"/><text x="588" y="391" fill="#CBD5E1">existing_patient_request</text>
+    </g>
+    <g>
+      <rect x="558" y="408" width="244" height="30" rx="8" fill="#0B1020" stroke="#2A3558"/>
+      <circle cx="574" cy="423" r="4" fill="#818CF8"/><text x="588" y="427" fill="#CBD5E1">notify_office</text>
+    </g>
+  </g>
+
+  <!-- 4. NexHealth -->
+  <rect x="868" y="220" width="174" height="140" rx="16" fill="#151C36" stroke="#2A3558"/>
+  <text x="955" y="268" fill="#E2E8F0" font-size="17" font-weight="700" text-anchor="middle">NexHealth</text>
+  <text x="955" y="290" fill="#94A3B8" font-size="13" text-anchor="middle">PMS integration API</text>
+  <text x="955" y="318" fill="#64748B" font-size="12" text-anchor="middle">patients · slots</text>
+  <text x="955" y="334" fill="#64748B" font-size="12" text-anchor="middle">appointments</text>
+
+  <!-- 5. Clinic PMS -->
+  <rect x="1078" y="220" width="162" height="140" rx="16" fill="#151C36" stroke="url(#accent)" stroke-width="2"/>
+  <text x="1159" y="268" fill="#E2E8F0" font-size="17" font-weight="700" text-anchor="middle">Clinic PMS</text>
+  <text x="1159" y="290" fill="#94A3B8" font-size="13" text-anchor="middle">front desk sees</text>
+  <text x="1159" y="308" fill="#94A3B8" font-size="13" text-anchor="middle">the booking</text>
+  <text x="1159" y="334" fill="#5EEAD4" font-size="12" font-weight="600" text-anchor="middle">instantly</text>
+
+  <!-- Return path -->
+  <path d="M1159 362 V 486 H 126 V 362" fill="none" stroke="#A78BFA" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrowBack)"/>
+  <rect x="380" y="470" width="520" height="32" rx="16" fill="#0B1020" stroke="#A78BFA" stroke-opacity="0.6"/>
+  <text x="640" y="491" fill="#C4B5FD" font-size="13.5" text-anchor="middle">Respond to Webhook → Vapi: “You're all set! Anything else I can help with?”</text>
+
+  <!-- After the call -->
+  <text x="40" y="548" fill="#94A3B8" font-size="13" font-weight="700" letter-spacing="1.5">AFTER EVERY CALL</text>
+  <g font-size="13.5" font-weight="600">
+    <rect x="40" y="562" width="380" height="44" rx="12" fill="#151C36" stroke="#2A3558"/>
+    <text x="60" y="589" fill="#E2E8F0">Gmail <tspan fill="#94A3B8" font-weight="400">· transcript and recording to the office</tspan></text>
+    <rect x="440" y="562" width="380" height="44" rx="12" fill="#151C36" stroke="#2A3558"/>
+    <text x="460" y="589" fill="#E2E8F0">GPT-4o-mini <tspan fill="#94A3B8" font-weight="400">· booked? cancelled? who?</tspan></text>
+    <rect x="840" y="562" width="400" height="44" rx="12" fill="#151C36" stroke="#2A3558"/>
+    <text x="860" y="589" fill="#E2E8F0">Call dashboard <tspan fill="#94A3B8" font-weight="400">· analytics for the clinic</tspan></text>
+  </g>
+</svg>
