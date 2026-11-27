@@ -3,7 +3,6 @@
 **A voice AI that answers a dental clinic's phone, books and cancels real appointments, and writes them straight into the clinic's Practice Management System (PMS).**
 
 Built with **Vapi** (voice agent) · **n8n** (orchestration) · **NexHealth** (PMS integration API) · **OpenAI** (post-call analysis).
-![Uploading image.png…]()
 
 ![n8n](https://img.shields.io/badge/n8n-workflow-EA4B71?logo=n8n&logoColor=white)
 ![Vapi](https://img.shields.io/badge/Vapi-voice%20agent-5DFECA)
